@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,7 +12,7 @@
     <div class="brand">
       <img src="assets/ascent_skull.png" alt="Ascent">
       <div class="brand-title">ASCENT CONTROL</div>
-      <div class="build" id="build">STARTING…</div>
+      <div class="build" id="build">ЗАПУСК…</div>
     </div>
 
     <!-- Configuration <-> Live. Two transports to the same physical unit:
@@ -22,64 +22,61 @@
          where a 320px control was taking a full-width row. Reuses .segmented, which
          app.css already defines and two panels already use. -->
     <div class="segmented" id="modeSwitch" style="width:100%;margin:14px 0 2px">
-      <button id="modeConfiguration" class="active">CONFIG</button>
-      <button id="modeLive">LIVE</button>
+      <button id="modeConfiguration" class="active">КОНФИГУРАЦИЯ</button>
+      <button id="modeLive">В ЭФИРЕ</button>
     </div>
 
     <nav id="nav">
-      <button class="nav active" data-view="device">DEVICE INFO</button>
-      <button class="nav" data-view="rf">MANAGE RF</button>
-      <button class="nav hidden" data-view="hub">MANAGE HUB</button>
-      <button class="nav hidden" data-view="rc">MANAGE RC</button>
-      <button class="nav" data-view="fleet">MANAGE FLEET</button>
-      <button class="nav" data-view="firmware">MANAGE FIRMWARE</button>
-      <button class="nav" data-view="repeater">MANAGE REPEATER</button>
+      <button class="nav active" data-view="device">ОБ УСТРОЙСТВЕ</button>
+      <button class="nav" data-view="rf">УПРАВЛЕНИЕ RF</button>
+      <button class="nav hidden" data-view="hub">УПРАВЛЕНИЕ HUB</button>
+      <button class="nav hidden" data-view="rc">УПРАВЛЕНИЕ RC</button>
+      <button class="nav" data-view="fleet">УПРАВЛЕНИЕ ПАРКОМ</button>
+      <button class="nav" data-view="firmware">УПРАВЛЕНИЕ ПРОШИВКОЙ</button>
+      <button class="nav" data-view="repeater">УПРАВЛЕНИЕ РЕТРАНСЛЯТОРОМ</button>
 
       <div class="advanced-row" id="widgetsRow">
         <label class="switch-row disclosure">
-          <span id="widgetsLabel">WIDGETS</span>
+          <span id="widgetsLabel">ВИДЖЕТЫ</span>
           <input id="widgets" type="checkbox">
           <i></i>
         </label>
       </div>
       <div id="widgetsMenu" class="advanced-menu hidden">
-        <button class="nav sub" data-view="widgetmanager">WIDGET MANAGER</button>
-        <button class="nav sub" data-view="widgetlayout">WIDGET LAYOUT</button>
+        <button class="nav sub" data-view="widgetmanager">ДИСПЕТЧЕР ВИДЖЕТОВ</button>
+        <button class="nav sub" data-view="widgetlayout">РАСКЛАДКА ВИДЖЕТОВ</button>
       </div>
 
       <div class="advanced-row" data-companion-anchor="advanced">
         <label class="switch-row disclosure">
-          <span id="advancedLabel">ADVANCED</span>
+          <span id="advancedLabel">ДОПОЛНИТЕЛЬНО</span>
           <input id="advanced" type="checkbox">
           <i></i>
         </label>
       </div>
       <div id="advancedMenu" class="advanced-menu hidden">
-        <button class="nav sub" data-view="settings" data-companion-anchor="settings">APPLICATION SETTINGS</button>
-        <button class="nav sub" data-view="diagnostics">DIAGNOSTICS</button>
-        <button class="nav sub" data-view="recovery">VTX RECOVERY</button>
+        <button class="nav sub" data-view="settings" data-companion-anchor="settings">НАСТРОЙКИ ПРИЛОЖЕНИЯ</button>
+        <button class="nav sub" data-view="diagnostics">ДИАГНОСТИКА</button>
+        <button class="nav sub" data-view="recovery">ВОССТАНОВЛЕНИЕ VTX</button>
       </div>
     </nav>
   </aside>
 
   <main>
     <div class="connectbar">
-      <div class="connect-label">CONNECTION</div>
-      <select id="connectionSelect"><option value="auto">AUTO — SCANNING…</option></select>
-      <button id="connectBtn" class="action" data-companion-anchor="connection-status">CONNECT</button>
-      <button class="secondary refresh-action" id="refresh">REFRESH DEVICE</button>
-      <label class="switch-row" title="Connect to the first identified Ascent device when the app starts.">
-        <span id="autoConnectLabel">AUTO-CONNECT</span>
+      <div class="connect-label">ПОДКЛЮЧЕНИЕ</div>
+      <select id="connectionSelect"><option value="auto">АВТО — ПОИСК…</option></select>
+      <button id="connectBtn" class="action" data-companion-anchor="connection-status">ПОДКЛЮЧИТЬ</button>
+      <button class="secondary refresh-action" id="refresh">ОБНОВИТЬ УСТРОЙСТВО</button>
+      <label class="switch-row" title="Подключаться к первому опознанному устройству Ascent при запуске.">
+        <span id="autoConnectLabel">АВТОПОДКЛЮЧЕНИЕ</span>
         <input id="autoConnect" type="checkbox">
         <i></i>
       </label>
-      <select id="langTop" class="lang-select" aria-label="Language"
-              title="Language · Мова · Язык · 语言">
-        <option value="en">EN</option>
-        <option value="uk">УКР</option>
-        <option value="ru">РУС</option>
-        <option value="zh-Hans">中文</option>
-      </select>
+      <a id="channelLink" class="channel-link" href="https://t.me/nedoinzhener42">
+        <img src="assets/nedoinzhener.jpg" alt="">
+        <span>Недоинженер</span>
+      </a>
     </div>
     <!-- The identity strip: the product image, the product name, and the stored
          nickname when there is one. Nothing else.
@@ -93,8 +90,8 @@
       <div class="device-block device-with-image" data-companion-anchor="device-panel">
         <img id="deviceImage" class="device-image hidden" alt="Connected device">
         <div class="device-copy">
-          <div class="kicker" id="deviceKicker">DETECTED DEVICE</div>
-          <h1 id="deviceName">NO DEVICE</h1>
+          <div class="kicker" id="deviceKicker">ОБНАРУЖЕННОЕ УСТРОЙСТВО</div>
+          <h1 id="deviceName">НЕТ УСТРОЙСТВА</h1>
           <div class="device-nickname" id="deviceNickname"></div>
         </div>
         <span class="batt-readout" id="deviceBattery"></span>
@@ -105,6 +102,7 @@
 
     <footer>
       <span id="status"></span>
+      <span class="legal">© 2026 TelaMechanica · GPL-3.0-only</span>
     </footer>
   </main>
 </div>

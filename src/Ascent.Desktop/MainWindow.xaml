@@ -43,7 +43,7 @@
                              Background="#FF343434" Foreground="#FFFF5A1F"/>
 
                 <TextBlock x:Name="StartupText"
-                           Text="STARTING ASCENT CONTROL…"
+                           Text="ЗАПУСК ASCENT CONTROL…"
                            Foreground="#FFE9E5DC" FontFamily="Cascadia Mono, IBM Plex Mono, Roboto Mono, Consolas" FontSize="13"
                            FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Left"/>
 

@@ -1,7 +1,7 @@
 <Window x:Class="Ascent.Desktop.VideoWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Ascent Control — Live Video"
+        Title="Ascent Control — видео"
         Width="1280" Height="720" MinWidth="320" MinHeight="180"
         Background="#FF050505"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
@@ -22,6 +22,6 @@
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    Margin="32" TextWrapping="Wrap" TextAlignment="Center"
                    FontFamily="Cascadia Mono, IBM Plex Mono, Roboto Mono, Consolas" FontSize="11" Foreground="#FF9A948A"
-                   Text="STARTING VIDEO…"/>
+                   Text="ЗАПУСК ВИДЕО…"/>
     </Grid>
 </Window>

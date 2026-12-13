@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using Microsoft.Web.WebView2.Core;
@@ -64,7 +65,7 @@ public partial class MainWindow : Window
         _log = new BoundedLogWriter("host.log");
         _log.WriteLine("[host] window loaded; starting WebView2 environment");
 
-        SetStartupStatus("PREPARING WEBVIEW2 RUNTIME…");
+        SetStartupStatus("ПОДГОТОВКА СРЕДЫ WEBVIEW2…");
 
         var userDataFolder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -85,8 +86,8 @@ public partial class MainWindow : Window
         {
             _log.WriteLine("[webview2] failed to initialize: " + ex);
             ShowStartupError(
-                "The Microsoft Edge WebView2 Runtime could not be initialized. " +
-                "Install the WebView2 Runtime and restart Ascent Control.",
+                "Не удалось инициализировать Microsoft Edge WebView2 Runtime. " +
+                "Установите WebView2 Runtime и перезапустите Ascent Control.",
                 ex.Message);
             return;
         }
@@ -109,8 +110,10 @@ public partial class MainWindow : Window
             else
             {
                 _log?.WriteLine($"[webview2] navigation failed: {args.WebErrorStatus}");
+                if (args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled)
+                    return;
                 ShowStartupError(
-                    "The Ascent Control interface failed to load.",
+                    "Интерфейс Ascent Control не загрузился.",
                     $"WebErrorStatus: {args.WebErrorStatus}");
             }
         };
@@ -131,7 +134,7 @@ public partial class MainWindow : Window
         {
             _log?.WriteLine($"[webview2] process failed: {args.ProcessFailedKind} {args.Reason}");
             ShowStartupError(
-                "The Ascent Control interface process stopped.",
+                "Процесс интерфейса Ascent Control остановился.",
                 $"{args.ProcessFailedKind} / {args.Reason}");
         };
 
@@ -140,17 +143,17 @@ public partial class MainWindow : Window
             Dispatcher.InvokeAsync(() =>
             {
                 if (_shuttingDown) return;
-                ShowStartupError("The Ascent Control backend stopped.", message);
+                ShowStartupError("Фоновая служба Ascent Control остановилась.", message);
             });
 
-        SetStartupStatus("STARTING ASCENT CONTROL BACKEND…");
+        SetStartupStatus("ЗАПУСК СЛУЖБЫ ASCENT CONTROL…");
         var progress = new Progress<string>(SetStartupStatus);
         var result = await _backend.StartAsync(BackendStartTimeout, progress);
         if (!result.Started || result.BaseUri is null)
         {
             _log.WriteLine("[host] backend did not start: " + result.Error);
             ShowStartupError(
-                result.Error ?? "The Ascent Control backend did not start.",
+                result.Error ?? "Служба Ascent Control не запустилась.",
                 result.Detail);
             return;
         }
@@ -158,7 +161,7 @@ public partial class MainWindow : Window
         _log.WriteLine("[host] backend ready at " + result.BaseUri);
         // The HID pump posts axes here; it has no other way to reach the backend.
         _backendBaseUri = result.BaseUri;
-        SetStartupStatus("LOADING INTERFACE…");
+        SetStartupStatus("ЗАГРУЗКА ИНТЕРФЕЙСА…");
         // Bind the hook to this exact trusted view instance, never a widget view.
         // Fetch/XHR eligibility does not prove initiating-frame identity. Untrusted
         // frames/content must not enter this view; confinement acceptance is separate.
@@ -172,6 +175,20 @@ public partial class MainWindow : Window
                 request.ResourceContext is CoreWebView2WebResourceContext.Fetch or
                     CoreWebView2WebResourceContext.XmlHttpRequest)) return;
             request.Request.Headers.SetHeader("X-Ascent-Host-Token", _backend.ServiceHostToken);
+        };
+        // The shell stays on its own origin. The only external navigation is the
+        // channel link, and that opens in the system browser rather than replacing
+        // the application page.
+        trustedView.NavigationStarting += (_, args) =>
+        {
+            if (IsBackendNavigation(args.Uri)) return;
+            args.Cancel = true;
+            if (IsChannelUrl(args.Uri)) OpenChannel();
+        };
+        trustedView.NewWindowRequested += (_, args) =>
+        {
+            args.Handled = true;
+            if (IsChannelUrl(args.Uri)) OpenChannel();
         };
         Browser.CoreWebView2.Navigate(result.BaseUri.ToString());
     }
@@ -246,11 +263,20 @@ public partial class MainWindow : Window
         StartupDetail.Visibility = Visibility.Collapsed;
         StartupText.Foreground = System.Windows.Media.Brushes.White;
         StartupText.Text = _uiEverLoaded
-            ? "FINISHING DEVICE OPERATION…"
-            : "SHUTTING DOWN…";
+            ? "ЗАВЕРШЕНИЕ ОПЕРАЦИИ С УСТРОЙСТВОМ…"
+            : "ЗАВЕРШЕНИЕ РАБОТЫ…";
 
         try
         {
+            try { _hid?.Dispose(); }
+            catch (Exception ex) { _log?.WriteLine("[hid] stop on close: " + ex.Message); }
+            _hid = null;
+            if (_video is not null)
+            {
+                try { _video.Close(); }
+                catch (Exception ex) { _log?.WriteLine("[video] close on exit: " + ex.Message); }
+                _video = null;
+            }
             if (_backend is not null)
             {
                 await _backend.StopAsync(new Progress<string>(text =>
@@ -297,6 +323,48 @@ public partial class MainWindow : Window
         catch (Exception ex) { _log?.WriteLine("[host] unparsable message: " + ex.Message); return; }
         if (type == "video") HandleVideoMessage(rawJson);
         else if (type == "hid") HandleHidMessage(rawJson);
+        else if (type == "open-external") OpenChannelFromPage(rawJson);
+    }
+
+    private const string ChannelUrl = "https://t.me/nedoinzhener42";
+
+    private bool IsBackendNavigation(string? uriText)
+    {
+        if (_backendBaseUri is null || !Uri.TryCreate(uriText, UriKind.Absolute, out var uri)) return false;
+        return uri.Scheme == _backendBaseUri.Scheme
+            && uri.IsLoopback
+            && uri.Port == _backendBaseUri.Port
+            && string.IsNullOrEmpty(uri.UserInfo);
+    }
+
+    private static bool IsChannelUrl(string? uriText) =>
+        string.Equals(uriText, ChannelUrl, StringComparison.Ordinal)
+        || string.Equals(uriText, ChannelUrl + "/", StringComparison.Ordinal);
+
+    private void OpenChannel()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(ChannelUrl) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            _log?.WriteLine("[channel] " + ex.Message);
+        }
+    }
+
+    private void OpenChannelFromPage(string rawJson)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(rawJson);
+            var url = doc.RootElement.TryGetProperty("url", out var value) ? value.GetString() : null;
+            if (IsChannelUrl(url)) OpenChannel();
+        }
+        catch (Exception ex)
+        {
+            _log?.WriteLine("[channel] bad web message: " + ex.Message);
+        }
     }
 
     private void HandleHidMessage(string rawJson)

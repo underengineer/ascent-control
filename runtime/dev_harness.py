@@ -57,7 +57,7 @@ TEMPLATES = ROOT / "vendor_templates"
 
 RNDIS_HELPER = ROOT / "Configure-AscentRNDIS.ps1"
 
-APP_VERSION = '0.50.14'
+APP_VERSION = '0.50.15'
 
 # One core, two Windows products. AC is the base edition; AC+ (acplus) adds
 # one-touch Service Mode. Edition is product configuration, not an environment
@@ -8164,7 +8164,7 @@ class Handler(SimpleHTTPRequestHandler):
                     status = 409
                 else:
                     status = 502
-                self.json_response({"ok": False, "error": e.code, "message": str(e),
+                self.json_response({"ok": False, "error": e.code, "message": sanitize_error(str(e)),
                                     "stage": e.stage, "evidence": e.evidence}, status)
             except SerialBusyError as e:
                 self.json_response({"ok": False, "error": "SERIAL_BUSY",

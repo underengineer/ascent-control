@@ -36,12 +36,12 @@ public partial class VideoWindow : Window
                 Status.Text = status.State switch
                 {
                     "decoded-input" => "",
-                    "waiting-for-frames" => "WAITING FOR DECODED VIDEO FRAMES…",
-                    "frames-stale" => "VIDEO INPUT STALE — no new decoded frames",
-                    "starting" => "STARTING VIDEO…",
-                    "warning" => "VIDEO WARNING — " + status.Detail,
-                    "source-timeout" => "RTCP TIMEOUT REPORTED — playback remains open",
-                    _ => status.Error ?? "Waiting for video"
+                    "waiting-for-frames" => "ОЖИДАНИЕ ДЕКОДИРОВАННЫХ КАДРОВ…",
+                    "frames-stale" => "ВИДЕО ЗАСТЫЛО — новых кадров нет",
+                    "starting" => "ЗАПУСК ВИДЕО…",
+                    "warning" => "ПРЕДУПРЕЖДЕНИЕ ВИДЕО — " + status.Detail,
+                    "source-timeout" => "ТАЙМАУТ RTCP — воспроизведение остаётся открытым",
+                    _ => status.Error ?? "Ожидание видео"
                 };
                 if (status.StopRequired)
                 {
@@ -61,7 +61,7 @@ public partial class VideoWindow : Window
     internal string? Play(string rtspUri, VideoPlaybackOptions? options = null)
     {
         Interlocked.Increment(ref _generation);
-        Status.Text = "STARTING VIDEO…";
+        Status.Text = "ЗАПУСК ВИДЕО…";
         if (_surface is null)
         {
             try
@@ -73,7 +73,7 @@ public partial class VideoWindow : Window
             {
                 _log?.WriteLine("[video] surface creation failed: " + ex);
                 _surface = null;
-                return ShowFailure("The native video surface could not be created.", ex.Message);
+                return ShowFailure("Не удалось создать поверхность видео.", ex.Message);
             }
         }
 
@@ -92,7 +92,7 @@ public partial class VideoWindow : Window
         if (reason is not null)
         {
             _log?.WriteLine("[video] start failed: " + reason);
-            return ShowFailure("Video could not start.", reason);
+            return ShowFailure("Видео не запустилось.", reason);
         }
         _log?.WriteLine("[video] playback requested " + VideoPlaybackOptions.DisplayEndpoint(rtspUri)
             + $" transport={options?.Transport ?? "auto"} buffer_ms={options?.LatencyMs ?? 20}");
@@ -103,7 +103,7 @@ public partial class VideoWindow : Window
     {
         Interlocked.Increment(ref _generation);
         _controller.Stop();
-        Status.Text = "VIDEO STOPPED.";
+        Status.Text = "ВИДЕО ОСТАНОВЛЕНО.";
     }
 
     /// <summary>Anything the bus reported since the last check, or null.</summary>

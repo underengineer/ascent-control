@@ -234,7 +234,7 @@ public sealed class BackendHost : IDisposable
             return new BackendStartResult
             {
                 Started = false,
-                Error = "Backend runtime (runtime\\dev_harness.py) was not found next to the application.",
+                Error = "Рядом с приложением нет службы runtime\\dev_harness.py.",
                 Detail = "Searched: " + Path.Combine(AppContext.BaseDirectory, "runtime", "dev_harness.py")
             };
         }
@@ -245,12 +245,12 @@ public sealed class BackendHost : IDisposable
             return new BackendStartResult
             {
                 Started = false,
-                Error = "No Python runtime was found to host the Ascent Control backend.",
+                Error = "Не найден Python для службы Ascent Control.",
                 Detail = "Looked for pyembed\\pythonw.exe next to the application, then pythonw.exe / python.exe on PATH."
             };
         }
 
-        BackendStartResult result = new() { Started = false, Error = "The Ascent Control backend did not start." };
+        BackendStartResult result = new() { Started = false, Error = "Служба Ascent Control не запустилась." };
         for (var attempt = 1; attempt <= PortAttempts; attempt++)
         {
             ct.ThrowIfCancellationRequested();
@@ -266,7 +266,7 @@ public sealed class BackendHost : IDisposable
                 return new BackendStartResult
                 {
                     Started = false,
-                    Error = "No free local port was available for the Ascent Control backend.",
+                    Error = "Нет свободного локального порта для службы Ascent Control.",
                     Detail = ex.Message
                 };
             }
@@ -355,7 +355,7 @@ public sealed class BackendHost : IDisposable
             return (new BackendStartResult
             {
                 Started = false,
-                Error = "Failed to start the Ascent Control backend.",
+                Error = "Не удалось запустить службу Ascent Control.",
                 Detail = $"{python}\n{ex.Message}"
             }, false);
         }
@@ -364,7 +364,7 @@ public sealed class BackendHost : IDisposable
         process.BeginErrorReadLine();
         _process = process;
 
-        progress?.Report("WAITING FOR BACKEND…");
+        progress?.Report("ОЖИДАНИЕ СЛУЖБЫ…");
 
         using var timeoutCts = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
@@ -392,7 +392,7 @@ public sealed class BackendHost : IDisposable
             return (new BackendStartResult
             {
                 Started = false,
-                Error = "No free local port was available for the Ascent Control backend.",
+                Error = "Нет свободного локального порта для службы Ascent Control.",
                 Detail = tail
             }, true);
         }
@@ -401,8 +401,8 @@ public sealed class BackendHost : IDisposable
         {
             Started = false,
             Error = exited
-                ? "The Ascent Control backend stopped before it began serving."
-                : "The Ascent Control backend did not answer in time.",
+                ? "Служба Ascent Control остановилась до начала работы."
+                : "Служба Ascent Control не ответила вовремя.",
             Detail = string.IsNullOrWhiteSpace(tail) ? $"Address: {expected}" : tail
         }, false);
     }
@@ -510,7 +510,7 @@ public sealed class BackendHost : IDisposable
         {
             if (_process is not { HasExited: false } p) return;
 
-            progress?.Report("FINISHING DEVICE OPERATION…");
+            progress?.Report("ЗАВЕРШЕНИЕ ОПЕРАЦИИ С УСТРОЙСТВОМ…");
 
             // The shutdown endpoint blocks on the backend mutation lock, so both the
             // request and this wait have to cover the longest possible mutation.
@@ -518,7 +518,7 @@ public sealed class BackendHost : IDisposable
             if (graceful && await WaitForExitAsync(p, MutationDrainBudget)) return;
 
             _log.WriteLine("[host] graceful backend shutdown failed or timed out; forcing process-tree stop");
-            progress?.Report("STOPPING BACKEND…");
+            progress?.Report("ОСТАНОВКА СЛУЖБЫ…");
             p.Kill(entireProcessTree: true);
             await WaitForExitAsync(p, TimeSpan.FromSeconds(3));
         }

@@ -1,5 +1,15 @@
 # Current status
 
+## Fork 0.50.15-ru1
+
+This fork keeps one Russian UI. There is no language picker and the shell does
+not fall back to an English locale. The connection bar carries a link to
+https://t.me/nedoinzhener42 instead of an application self-update control; that
+control was not present, and receiver firmware update stays on Manage Firmware.
+The installer product version is 0.50.15 because Windows Installer rejects a
+textual suffix. The window shows 0.50.15-ru1. Upstream copyright and the GPL-3.0
+notice stay in the footer. No on-device qualification is claimed.
+
 ## Widget Manager independence and desktop replacement candidate
 
 The selected receiver and boot are captured independently of NetRunner's

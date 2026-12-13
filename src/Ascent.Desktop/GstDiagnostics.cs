@@ -28,22 +28,22 @@ internal static class GstDiagnostics
     internal static string PlainMessage(GstFault fault) => fault switch
     {
         GstFault.RuntimeMissing =>
-            "Video components are incomplete. Repair or reinstall Ascent Control.",
+            "Компоненты видео неполные. Восстановите или переустановите Ascent Control.",
         GstFault.LoadFailed =>
-            "Video components are present but could not be loaded. Repair or reinstall Ascent Control.",
+            "Компоненты видео на месте, но не загрузились. Восстановите или переустановите Ascent Control.",
         GstFault.PluginMissing =>
-            "Video components are incomplete. Repair or reinstall Ascent Control.",
+            "Компоненты видео неполные. Восстановите или переустановите Ascent Control.",
         GstFault.RegistryUnwritable =>
-            "Video could not prepare its working files. Check that your user profile is writable.",
-        _ => "Video could not start.",
+            "Видео не смогло подготовить рабочие файлы. Проверьте, что профиль пользователя доступен для записи.",
+        _ => "Видео не запустилось.",
     };
 
     /// <summary>Bundled / External fallback / Unavailable, for the runtime row.</summary>
     internal static string SourceLabel(GstSource source) => source switch
     {
-        GstSource.Bundled => "Bundled",
-        GstSource.ExternalFallback => "External fallback",
-        _ => "Unavailable",
+        GstSource.Bundled => "В комплекте",
+        GstSource.ExternalFallback => "Внешний запасной",
+        _ => "Недоступно",
     };
 
     /// <summary>
@@ -58,17 +58,17 @@ internal static class GstDiagnostics
     internal static string RuntimePlainMessage(string? gstMessage)
     {
         var m = (gstMessage ?? string.Empty).ToLowerInvariant();
-        if (m.Length == 0) return "The video stream stopped.";
+        if (m.Length == 0) return "Видеопоток остановился.";
 
         if (m.Contains("could not open resource") || m.Contains("connect") ||
             m.Contains("not found") || m.Contains("unauthorized") || m.Contains("refused"))
-            return "Could not reach the video stream on the receiver. Check that it is connected and powered.";
+            return "Не удалось получить видеопоток с приёмника. Проверьте, что он подключён и включён.";
         if (m.Contains("not negotiated") || m.Contains("negotiation"))
-            return "The receiver and this computer could not agree on a video format.";
+            return "Приёмник и этот компьютер не согласовали формат видео.";
         if (m.Contains("decode") || m.Contains("decoder") || m.Contains("no decoder"))
-            return "This computer could not decode the video. Its graphics adapter may not support the format the receiver is sending.";
+            return "Этот компьютер не смог декодировать видео. Видеоадаптер может не поддерживать формат, который передаёт приёмник.";
         if (m.Contains("output window") || m.Contains("sink") || m.Contains("d3d11") || m.Contains("device"))
-            return "The video could not be displayed. The graphics adapter refused the video window.";
-        return "The video stream stopped.";
+            return "Видео не удалось показать. Видеоадаптер отклонил окно видео.";
+        return "Видеопоток остановился.";
     }
 }
