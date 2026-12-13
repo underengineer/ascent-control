@@ -101,18 +101,23 @@ function applyStaticTranslations(){
   if (document.documentElement) document.documentElement.lang = i18n.locale();
 }
 
-function syncLanguageControls(){
-  const code = i18n.locale();
-  ['#langTop','#langSel'].forEach(sel=>{ const el=$(sel); if(el) el.value = code; });
+const CHANNEL_URL = 'https://t.me/nedoinzhener42';
+
+function aboutPanel(){
+  return panel('ABOUT',
+    `<div class="channel-about"><img src="assets/nedoinzhener.jpg" alt="">`
+    +`<div><h3>Недоинженер</h3><p>${esc(t('Fork build. Original ASCENT Control is by TelaMechanica, GPL-3.0-only.'))}</p>`
+    +`<a class="channel-link" id="aboutChannel" href="${CHANNEL_URL}"><span>Недоинженер</span></a></div></div>`);
 }
 
-async function setLanguage(code){
-  const r = await i18n.setLocale(code);
-  try{ localStorage.setItem('ascent.language', i18n.locale()); }catch{}
-  applyStaticTranslations();
-  syncLanguageControls();
-  render();
-  return r;
+function openChannel(ev){
+  if(ev) ev.preventDefault();
+  const host = (typeof window !== 'undefined' && window.chrome && window.chrome.webview) || null;
+  if(host){
+    host.postMessage({type:'open-external', url:CHANNEL_URL});
+    return;
+  }
+  window.open(CHANNEL_URL, '_blank', 'noopener');
 }
 
 const state = {
@@ -738,7 +743,7 @@ function knownDevicesPanel(){
           +`<td><button class="action" data-rename-bb="${esc(r.bb)}" data-identity="${esc(kind)}">RENAME</button>${r.stored?` <button class="secondary" data-clear-bb="${esc(r.bb)}">CLEAR</button>`:''}</td></tr>`;
       }).join('')}</tbody></table>`
     : `<div class="empty">NO KNOWN DEVICES YET — enroll an aircraft over USB, or connect a receiver.</div>`;
-  const nickErr=state.nickError?notice(`LOCAL NICKNAME REJECTED FOR ${esc(state.nickError.bb_id)} — ${safeErr(state.nickError.message)}`,'error'):'';
+  const nickErr=state.nickError?notice(t('LOCAL NICKNAME REJECTED FOR')+' '+state.nickError.bb_id+' — '+safeErr(state.nickError.message),'error'):'';
   const dupWarn=state.nicknames?.unique===false
     ? notice(`TWO OR MORE BB IDS SHARE A NICKNAME: ${esc(Object.values(state.nicknames.duplicate_nicknames||{}).map(b=>b.join(' + ')).join(', '))}. Reverse lookup refuses an ambiguous name — rename one.`,'error') : '';
   return panel('KNOWN DEVICES — THIS PC',
@@ -766,7 +771,7 @@ function fleetAircraftEnrollmentPanel(){
   }else{
     body='<p class="muted">Connect the aircraft over USB and select it in Device Info.</p>';
   }
-  if(enroll?.error)body+=notice(esc(enroll.error),'error');
+  if(enroll?.error)body+=notice(enroll.error,'error');
   if(enroll?.saved)body+=notice('AIRCRAFT SAVED. Power-cycle it to restore its USB serial port.');
   return panel('ENROLL AIRCRAFT',body);
 }
@@ -3496,13 +3501,8 @@ function renderSettings(){
   let out=pageHead('APPLICATION SETTINGS','LOCAL PREFERENCES');
   const theme=document.body.classList.contains('day')?'day':'night';
   out+=`<div class="settings-group">${panel('APPEARANCE',`<div class="setting-row"><div><h3>Theme</h3><p>Night is the default application theme.</p></div><div class="segmented"><button id="nightBtn" class="${theme==='night'?'active':''}">NIGHT</button><button id="dayBtn" class="${theme==='day'?'active':''}">DAY</button></div></div>`
-      + `<div class="setting-row"><div><h3>${esc(t('Language'))}</h3>`
-      + `<p>Ukrainian, Russian and Simplified Chinese are machine-translated and not yet `
-      + `reviewed by a speaker. Anything not yet translated stays in English.</p></div>`
-      + `<div><select id="langSel">`
-      + Object.entries(i18n.locales()).map(([code,m])=>
-          `<option value="${code}"${i18n.locale()===code?' selected':''}>${esc(m.native)}</option>`).join('')
-      + `</select></div></div>`)}${panel('LOCAL SAVE DIRECTORY',saveDirBody())}${''}${panel('BATTERY WARNINGS',batteryWarningsBody())}${panel('NETWORK DEVICES',networkDevicesBody())}${''}${panel('CONNECTION',kv('Ground address',state.app?.ground||'192.168.3.102')+`<div class="notice">Ground address is supplied by the launcher in this alpha. Editable connection profiles come after device discovery is qualified.</div>`)}</div>`;
+      )}${panel('LOCAL SAVE DIRECTORY',saveDirBody())}${''}${panel('BATTERY WARNINGS',batteryWarningsBody())}${panel('NETWORK DEVICES',networkDevicesBody())}${''}${panel('CONNECTION',kv('Ground address',state.app?.ground||'192.168.3.102')+`<div class="notice">Ground address is supplied by the launcher in this alpha. Editable connection profiles come after device discovery is qualified.</div>`)}</div>`;
+  out+=aboutPanel();
   out+=serviceKeyModePanel();
   out+=backgroundImagePanel();
   if(!deviceOwnsServiceMode())out+=localServicePanel();
@@ -3517,7 +3517,7 @@ function renderSettings(){
   $('#keyModePortable')?.addEventListener('click',()=>setServiceKeyMode('portable'));
   $('#keyModeProtected')?.addEventListener('click',()=>setServiceKeyMode('windows_protected'));
   $('#nightBtn').onclick=()=>setTheme('night'); $('#dayBtn').onclick=()=>setTheme('day');
-  const ls=$('#langSel'); if(ls) ls.onchange=e=>setLanguage(e.target.value);
+  $('#aboutChannel')?.addEventListener('click', openChannel);
   $('#saveDirApply')?.addEventListener('click',()=>applySaveDir(false));
   $('#saveDirReset')?.addEventListener('click',()=>applySaveDir(true));
   // Battery warnings: segmented source + chemistry re-render (to show/hide the
@@ -3594,7 +3594,7 @@ function usbDriverSection(){
   (d.devices||[]).forEach(dev=>{
     body+=`<div class="kv"><div class="k">DEVICE</div><div class="v">${esc(dev.name||dev.instance_id||'—')}</div></div>`;
     body+=kv('Windows reports',dev.problem||dev.status||'—',false);
-    body+=notice(esc(dev.headline||''),'warn');
+    body+=notice(dev.headline||'','warn');
     if(dev.remedy==='DESCRIPTOR_CACHE'){
       body+=`<p class="muted">${esc(dev.descriptor_cache?.reason||'')}</p>`;
       body+=`<ul class="muted">${(dev.changes||[]).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`;
@@ -3604,7 +3604,7 @@ function usbDriverSection(){
         +`${esc(dev.action||'REPAIR USB DRIVER')}</button>`
         +`<span class="muted">${n.drvBusy?'Working…':'Windows will ask for Administrator.'}</span></div>`;
     }else{
-      body+=notice(esc(dev.manual||drvManual()),'warn');
+      body+=notice(dev.manual||drvManual(),'warn');
     }
   });
   if(n.drvResult) body+=usbDriverResult(n.drvResult);
@@ -3628,7 +3628,7 @@ function usbDriverResult(r){
     ROLLED_BACK:'The cache was not the cause. The original value has been put back.',
     DESCRIPTOR_STILL_ABSENT:'The cache was not the cause, and the original value could not be restored automatically.',
     DECLINED:'Nothing was changed.',FAILED:'The repair did not run.'}[r.outcome]||r.outcome;
-  let b=notice(esc(head),tone);
+  let b=notice(head,tone);
   if(r.reason) b+=`<p class="muted">${esc(r.reason)}</p>`;
   const v=r.verification||{};
   if(r.changed!==undefined) b+=kv('Changed',r.changed?'YES':'NO',false);
@@ -3640,7 +3640,7 @@ function usbDriverResult(r){
   if(v.adapter_present!==undefined)
     b+=kv('Network adapter present',v.adapter_present?'YES':'NO',false);
   if(r.backup?.path) b+=kv('Backup',r.backup.path,false);
-  if(r.manual) b+=notice(esc(r.manual),'warn');
+  if(r.manual) b+=notice(r.manual,'warn');
   return b;
 }
 
@@ -3670,7 +3670,7 @@ function netPanel(){
     body+=notice('REPAIR is offered only for an adapter proven to belong to the SAME physical unit as the serial port in use. Multiple Ascent units expose the same device-side IP, so configuring an uncorrelated adapter can point the host at a different aircraft.','warn');
   if(advancedOn()) body+=kv('Host address',`${d.host_address||'—'}/${d.prefix??''}`,false)
     +kv('Device address',d.device_address||'—',false);
-  body+=notice(esc(d.elevation||''));
+  body+=notice(d.elevation||'');
   body+=`<div class="toolbar" style="justify-content:flex-start"><span class="muted" id="netState"></span></div>`;
   return panel('NETWORK ADAPTERS',body)+usbDriverSection();
 }
@@ -3903,7 +3903,7 @@ function liveSelfTestPanel(){
   /* The epistemology and the open questions are for someone diagnosing a wrong
      number. ADVANCED is where that person already is. */
   if(advancedOn()){
-    body+=notice(esc(st.note),st.verdict==='consistent'?'':'warn');
+    body+=notice(st.note,st.verdict==='consistent'?'':'warn');
     if(st.still_open?.length) body+=`<table><thead><tr><th>OPEN</th><th>FIELD</th><th>WHAT TO OBSERVE</th></tr></thead><tbody>`
       +st.still_open.map(o=>`<tr><td class="row-name">${esc(o.id)}</td><td><code>${esc(o.field)}</code></td>`
         +`<td>${esc(o.question)}</td></tr>`).join('')+`</tbody></table>`;
@@ -5157,7 +5157,7 @@ function layoutZoomRow(current){
   if(L.mapLoading)return kvControl('Zoom on APPLY','<span class="muted">READING RECEIVER MAP…</span>');
   if(!v?.connected||!v?.map||v?.map_file_missing||!Number.isInteger(lo)||!Number.isInteger(hi)||lo<0||hi<lo||hi>30){
     return kvControl('Zoom on APPLY','<span class="muted">RECEIVER MAP RANGE UNAVAILABLE</span>'+retry)
-      +notice(esc(L.mapError||v?.reason||'No current loaded-map zoom range was reported by the receiver.'),'warn');
+      +notice(L.mapError||v?.reason||'No current loaded-map zoom range was reported by the receiver.','warn');
   }
   let opts=`<option value=""${current==null?' selected':''}>LEAVE RECEIVER ZOOM UNCHANGED</option>`;
   for(let z=lo; z<=hi; z++){
@@ -5243,7 +5243,7 @@ function layoutProfilePanel(){
         : 'NOT READ — NO WIDGET SERVICE CONNECTED'),false);
   const p=layoutProfile();
   if(p) body+=kv('Target',p.usable?`${p.width}×${p.height} (${p.source.toUpperCase()})`:'RESOLUTION NOT ESTABLISHED',false);
-  if(p&&!p.usable) body+=notice(esc(p.note||''),'warn');
+  if(p&&!p.usable) body+=notice(p.note||'','warn');
 
   if(L.adapt){
     const a=L.adapt;
@@ -5292,7 +5292,7 @@ function layoutApplyPanel(){
     body+=notice('Saving stores this layout on this computer. Read the selected '
       +'receiver map status before applying Mapster placement.');
   }
-  if(L.applied) body+=notice(esc(L.applied),'ok');
+  if(L.applied) body+=notice(L.applied,'ok');
   if(L.result) body+=notice('APPLY RESULT — '+safeErr(L.result),'error');
   if(L.applyDetails?.length){
     const rows=L.applyDetails.map(r=>{
@@ -5455,7 +5455,7 @@ function renderLayoutEditor(){
 function layoutDiscoveryPanel(){
   const L=layoutState(), current=L.discoveryContext===pickerResultContext()?L.discovery:null;
   if(L.discoveryLoading)return panel('RECEIVER WIDGETS',notice('Reading widget status from the selected receiver…'));
-  if(!current)return panel('RECEIVER WIDGETS',notice(esc(L.discoveryError||'Receiver widget status has not been read.'),'warn')
+  if(!current)return panel('RECEIVER WIDGETS',notice(L.discoveryError||'Receiver widget status has not been read.','warn')
     +`<button class="secondary" id="layoutRefreshWidgets"${L.mapLoading||L.busy?' disabled':''}>RETRY WIDGET STATUS</button>`);
   const states={running:'RUNNING',absent:'ABSENT',runtime_unavailable:'RUNTIME UNAVAILABLE',unknown:'UNKNOWN'};
   const actionState={available:'REPORTED',not_advertised:'NOT REPORTED',unknown:'UNKNOWN',widget_not_running:'NOT RUNNING'};
@@ -5795,7 +5795,7 @@ function renderWidgetLayout(){
     }
     return;
   }
-  if(L.error&&!L.doc){$('#content').innerHTML=pageHead('WIDGET LAYOUT','SHARED RECEIVER GEOMETRY')+notice(esc(L.error),'error');return;}
+  if(L.error&&!L.doc){$('#content').innerHTML=pageHead('WIDGET LAYOUT','SHARED RECEIVER GEOMETRY')+notice(L.error,'error');return;}
   $('#content').innerHTML=pageHead('WIDGET LAYOUT','SHARED RECEIVER GEOMETRY')+renderLayoutEditor();
   bindLayoutEditor();
 }
@@ -6139,7 +6139,8 @@ function renderAppBrand(){
   const plus=state.app?.edition==='acplus';
   $('.brand-title').textContent=plus?'ASCENT CONTROL+':'ASCENT CONTROL';
   document.title=plus?'Ascent Control+':'Ascent Control';
-  $('#build').textContent=state.app?.version||'';
+  const version=state.app?.version||'';
+  $('#build').textContent=/^\d+\.\d+\.\d+$/.test(version)?version+'-ru1':version;
 }
 
 async function refresh(){
@@ -6260,21 +6261,6 @@ const saved=localStorage.getItem('ascentTheme');
 
 if(saved==='day')document.body.classList.add('day'); else document.body.classList.remove('day');
 
-setMode(state.mode);
-
-applyNavVisibility();
-
-refresh();
-
-setInterval(()=>refreshConnections()
-  .then(()=>maybeAutoConnect())
-  .then(()=>pollBattery())
-  .then(()=>Promise.resolve(null))
-  .then(()=>Promise.resolve(null))
-  .then(()=>Promise.resolve(null))
-  .then(()=>refreshVendorRfProjection())
-  .catch(()=>{}),1000);
-
 state.autoConnect=false;
 
 state.autoConnectTried=false;
@@ -6307,25 +6293,35 @@ async function maybeAutoConnect(){
   await connectSelected();
 }
 
-loadAutoConnect();
-
-(async function restoreLanguage(){
-  // Asked before the first paint: an installation that has not been told where
-  // to keep its data must not render a page that writes.
-  try{ await Promise.resolve(null); }catch{}
-  let saved = 'en';
-  try{ saved = localStorage.getItem('ascent.language') || 'en'; }catch{}
-  const top=$('#langTop'); if(top) top.onchange = e => setLanguage(e.target.value);
-  if(saved !== 'en' && window.i18n){
-    await i18n.setLocale(saved);
-    applyStaticTranslations();
-    syncLanguageControls();
-    render();
-  } else {
-    applyStaticTranslations();
-    syncLanguageControls();
+async function bootUi(){
+  // Browser paints only after the Russian catalog is in memory. The render-check
+  // shim has no location, so it keeps the English source strings those checks pin.
+  const browser = typeof location !== 'undefined' && location && /^https?:$/.test(String(location.protocol || ''));
+  if(browser){
+    const loaded = await i18n.setLocale('ru');
+    if(!loaded.ok){
+      const el = document.querySelector('#content');
+      if(el) el.textContent = 'Не удалось загрузить русский интерфейс. Переустановите Ascent Control.';
+      return;
+    }
   }
-})();
+  applyStaticTranslations();
+  const channel = document.querySelector('#channelLink');
+  if(channel) channel.addEventListener('click', openChannel);
+  setMode(state.mode);
+  applyNavVisibility();
+  refresh();
+  setInterval(()=>refreshConnections()
+    .then(()=>maybeAutoConnect())
+    .then(()=>pollBattery())
+    .then(()=>Promise.resolve(null))
+    .then(()=>Promise.resolve(null))
+    .then(()=>Promise.resolve(null))
+    .then(()=>refreshVendorRfProjection())
+    .catch(()=>{}),1000);
+  loadAutoConnect();
+}
+bootUi();
 
 function bindDeviceHistory(){
  $('#histRetry')?.addEventListener('click',()=>{state.deviceHistory=null;render();});

@@ -57,7 +57,10 @@ TEMPLATES = ROOT / "vendor_templates"
 
 RNDIS_HELPER = ROOT / "Configure-AscentRNDIS.ps1"
 
-APP_VERSION = '0.50.14'
+APP_VERSION = '0.50.15'
+# Local firmware inspection refuses anything larger than this. Real receiver
+# images are far smaller; the cap stops a non-image from occupying the server.
+FIRMWARE_INSPECT_LIMIT = 2 * 1024 * 1024 * 1024
 
 # One core, two Windows products. AC is the base edition; AC+ (acplus) adds
 # one-touch Service Mode. Edition is product configuration, not an environment
@@ -5867,7 +5870,7 @@ def firmware_select(body: dict) -> dict:
     if not os.path.isfile(path):
         raise FirmwareUpgradeError("FIRMWARE_PATH_ERROR", "firmware path error", stage="select",
                                    evidence={"path": path})
-    image = firmware_inspect_image(path)
+    image = firmware_inspect_image(path, hash_limit=FIRMWARE_INSPECT_LIMIT)
     validation = firmware_validate_selection(path, identity, image=image)
     record = {
         "path": path,
@@ -6070,7 +6073,7 @@ def _upgrade_firmware_locked(body: dict) -> dict:
     path = selection['path']
     if not os.path.isfile(path):
         raise FirmwareUpgradeError('FIRMWARE_PATH_ERROR', 'firmware path error', stage='prepare', evidence={'path': path})
-    image = firmware_inspect_image(path)
+    image = firmware_inspect_image(path, hash_limit=FIRMWARE_INSPECT_LIMIT)
     if image['sha256'] != expected_sha:
         raise FirmwareUpgradeError('IMAGE_CHANGED_SINCE_SELECTION', 'the selected firmware file changed on disk after it was validated; select it again', stage='prepare', evidence={'expected_sha256': expected_sha, 'actual_sha256': image['sha256']})
     validation = firmware_validate_selection(path, expected_identity, image=image)
@@ -7202,6 +7205,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.json_response(widget_capabilities_document())
             return
         if p == '/api/app/host-proof':
+            # The desktop host calls this with HttpClient, which sends neither
+            # Origin nor Sec-Fetch-Site. A browser page on the same loopback
+            # origin does, and must not be able to mint proofs.
+            if (self.headers.get_all('Origin') or
+                    self.headers.get('Sec-Fetch-Site')):
+                self.json_response({'ok': False, 'error': 'HOST_PROOF_UNAVAILABLE'}, 403)
+                return
             values = parse_qs(urlparse(self.path).query).get('challenge', [])
             if not _HOST_SESSION_TOKEN or len(values) != 1 or not re.fullmatch(r'[a-f0-9]{64}', values[0]):
                 self.json_response({'ok': False, 'error': 'HOST_PROOF_UNAVAILABLE'}, 403)
@@ -8164,7 +8174,7 @@ class Handler(SimpleHTTPRequestHandler):
                     status = 409
                 else:
                     status = 502
-                self.json_response({"ok": False, "error": e.code, "message": str(e),
+                self.json_response({"ok": False, "error": e.code, "message": sanitize_error(str(e)),
                                     "stage": e.stage, "evidence": e.evidence}, status)
             except SerialBusyError as e:
                 self.json_response({"ok": False, "error": "SERIAL_BUSY",

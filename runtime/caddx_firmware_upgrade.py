@@ -50,6 +50,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import stat
 import struct
 import time
 from dataclasses import dataclass
@@ -539,9 +540,18 @@ def inspect_image(path: str, *, hash_limit: int | None = None) -> dict:
     `md5` is the field the vendor actually puts on the wire: MD5 of the WHOLE file
     (FileTransferSession.ComputeMD5 opens its own stream at position 0). The trailing
     digest check reproduces FileHashHelper -- vendor code, developer-menu-only.
+
+    The read stops at the size observed when the file was opened. A non-regular
+    file (a device node that never returns EOF, for example) is refused, and
+    `hash_limit` is enforced when the caller sets one.
     """
     p = str(path)
-    size = os.path.getsize(p)
+    info = os.stat(p)
+    if not stat.S_ISREG(info.st_mode):
+        raise OSError('firmware image is not a regular file')
+    size = info.st_size
+    if hash_limit is not None and size > hash_limit:
+        raise OSError('firmware image exceeds the local read limit')
     md5 = hashlib.md5()
     sha = hashlib.sha256()
     trailing = hashlib.md5()
@@ -549,9 +559,10 @@ def inspect_image(path: str, *, hash_limit: int | None = None) -> dict:
     remaining_body = size - IMAGE_TRAILING_MD5_BYTES
     consumed = 0
     tail = b''
+    remaining = size
     with open(p, 'rb') as f:
-        while True:
-            block = f.read(1 << 20)
+        while remaining:
+            block = f.read(min(1 << 20, remaining))
             if not block:
                 break
             if not head:
@@ -562,6 +573,7 @@ def inspect_image(path: str, *, hash_limit: int | None = None) -> dict:
                 take = min(len(block), remaining_body - consumed)
                 trailing.update(block[:take])
             consumed += len(block)
+            remaining -= len(block)
     if size >= IMAGE_TRAILING_MD5_BYTES:
         with open(p, 'rb') as f:
             f.seek(-IMAGE_TRAILING_MD5_BYTES, os.SEEK_END)

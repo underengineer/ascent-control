@@ -32,7 +32,9 @@
     <!-- Stable across versions, derived once from the product name. Changing it
          would turn an upgrade into a second parallel installation. -->
 
-    <SummaryInformation Description="Ascent Control" />
+    <SummaryInformation Description="Ascent Control — настройка приёмников Ascent" />
+    <Icon Id="ProductIcon" SourceFile="src\Ascent.Desktop\Assets\AscentControl.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ProductIcon" />
 
     <!-- Replace an older build in place. A downgrade is refused with a readable
          message rather than being allowed to half-apply over a newer tree.
@@ -47,7 +49,7 @@
     <MajorUpgrade
         Schedule="afterInstallInitialize"
         AllowSameVersionUpgrades="yes"
-        DowngradeErrorMessage="A newer version of Ascent Control is already installed. Uninstall it first if you intend to go back." />
+        DowngradeErrorMessage="Уже установлена более новая версия Ascent Control. Чтобы вернуться к этой сборке, сначала удалите её." />
 
     <!-- Migrate the retired side-by-side Plus product in the same transaction. -->
     <Upgrade Id="95810E93-1BC3-5750-9CC8-99249572FC78">
@@ -57,13 +59,13 @@
                       OnlyDetect="yes" Property="NEWER_LEGACY_ASCENT_PLUS" />
     </Upgrade>
     <Launch Condition="Installed OR NOT NEWER_LEGACY_ASCENT_PLUS"
-            Message="A newer version of Ascent Control is already installed." />
+            Message="Уже установлена более новая версия Ascent Control." />
 
     <MediaTemplate EmbedCab="yes" />
 
     <Launch
         Condition="Installed OR VersionNT64"
-        Message="Ascent Control requires 64-bit Windows." />
+        Message="Ascent Control требует 64-разрядную Windows." />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
       <Directory Id="INSTALLFOLDER" Name="Ascent Control" />
@@ -90,7 +92,8 @@
                Guid="27C3411D-3611-5867-A96A-8819CDE97642">
       <Shortcut Id="AscentControlShortcut"
                 Name="Ascent Control"
-                Description="Configuration and live control for Ascent receivers"
+                Description="Настройка и управление приёмниками Ascent"
+                Icon="ProductIcon"
                 Target="[INSTALLFOLDER]AscentControl.exe"
                 WorkingDirectory="INSTALLFOLDER" />
       <RemoveFolder Id="RemoveShortcutFolder" Directory="ShortcutFolder" On="uninstall" />

@@ -578,6 +578,11 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
+    <Content Include="..\..\runtime\www\assets\nedoinzhener.jpg">
+      <Link>runtime\www\assets\nedoinzhener.jpg</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <Content Include="..\..\runtime\www\assets\devices\Ascent_CamHub.png">
       <Link>runtime\www\assets\devices\Ascent_CamHub.png</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

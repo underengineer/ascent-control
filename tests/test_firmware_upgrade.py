@@ -1658,6 +1658,20 @@ def _assert_equal(got, want, msg):
     assert got == want, msg
 
 
+def test_inspect_image_refuses_oversize_and_reads_only_the_opened_size(tmp_path):
+    path = tmp_path / 'tiny.img'
+    path.write_bytes(b'abc')
+    try:
+        fw.inspect_image(str(path), hash_limit=2)
+    except OSError as error:
+        assert 'local read limit' in str(error)
+    else:
+        raise AssertionError('oversize image was hashed')
+    image = fw.inspect_image(str(path), hash_limit=3)
+    assert image['bytes'] == 3
+    assert image['sha256'] == hashlib.sha256(b'abc').hexdigest()
+
+
 def test_firmware_page_is_no_longer_inspection_only():
     js = (ROOT / 'runtime' / 'www' / 'app.js').read_text(encoding='utf-8')
     assert 'INSPECTION ONLY' not in js

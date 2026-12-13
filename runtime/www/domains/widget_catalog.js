@@ -1,6 +1,7 @@
 /* Trusted first-party catalog UI. Package metadata is text, never markup/assets. */
 (function (global) {
   'use strict';
+  const tr = (s) => (typeof t === 'function' ? t(s) : s);
   const paths = Object.freeze({status:'/api/widgets/local/catalog', rescan:'/api/widgets/local/rescan', open:'/api/widgets/local/open-folder'});
   const phases = new Set(['NOT_STARTED','SCANNING','SCAN_DELAYED','FAILED','COMPLETE','CLOSED']);
   const packageStates = Object.freeze({
@@ -22,20 +23,20 @@
     let closed=false, pending=false, epoch=0, timer=null, observation=null, error='', actionResult='';
     const node=(tag,text,cls)=>{const value=document.createElement(tag);if(text!==undefined)value.textContent=text;if(cls)value.className=cls;return value;};
     root.replaceChildren();
-    root.appendChild(node('h2','WIDGET MANAGER','page-head'));
+    root.appendChild(node('h2',tr('WIDGET MANAGER'),'page-head'));
     const packagesPanel=node('div',undefined,'panel');
     const packagesBody=node('div',undefined,'panel-body');
     packagesPanel.appendChild(packagesBody);root.appendChild(packagesPanel);
     const actions=node('div',undefined,'toolbar');packagesBody.appendChild(actions);
-    const rescan=node('button','Scan for widgets','secondary');rescan.type='button';actions.appendChild(rescan);
-    const open=node('button','Open Widgets folder','secondary');open.type='button';actions.appendChild(open);
+    const rescan=node('button',tr('Scan for widgets'),'secondary');rescan.type='button';actions.appendChild(rescan);
+    const open=node('button',tr('Open Widgets folder'),'secondary');open.type='button';actions.appendChild(open);
     const packageStatus=node('p');packageStatus.setAttribute('role','status');packagesBody.appendChild(packageStatus);
     const packageTable=node('table');
     packageTable.style.tableLayout='fixed';
     function packageHeader(versionLabel){
       const header=node('thead'),row=node('tr');
       for(const label of ['Name',versionLabel,'Status','']){
-        const cell=node('th',label);cell.setAttribute('scope','col');
+        const cell=node('th',label?tr(label):label);cell.setAttribute('scope','col');
         if(!label)cell.setAttribute('aria-label','Widget actions');
         row.appendChild(cell);
       }
@@ -52,7 +53,7 @@
     const status=node('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');body.appendChild(status);
     const time=node('p',undefined,'muted');body.appendChild(time);
     const table=node('table');table.style.tableLayout='fixed';const header=node('thead');const heading=node('tr');
-    for(const label of ['Package','Version','File','Package check']){const column=node('th',label);column.setAttribute('scope','col');heading.appendChild(column);}
+    for(const label of ['Package','Version','File','Package check']){const column=node('th',tr(label));column.setAttribute('scope','col');heading.appendChild(column);}
     header.appendChild(heading);table.appendChild(header);const rows=node('tbody');table.appendChild(rows);body.appendChild(table);
     body.appendChild(node('p','Publisher identity and receiver installation have not been verified.','notice'));
     const sources={library:'Widgets library', downloads:'Downloads',
@@ -64,12 +65,12 @@
       row.appendChild(node('td',name));
       row.appendChild(node('td',build));
       const stateClass=destination===receiverRows?{Loaded:'good',Unloaded:'bad',Imported:'muted'}[state.split(' · ',1)[0]]:undefined;
-      row.appendChild(node('td',state,stateClass));
+      row.appendChild(node('td',tr(state),stateClass));
       const actions=node('td',undefined,'widget-package-actions');row.appendChild(actions);
       if(destination===desktopRows){
         for(const entry of entries){
-          const button=node('button',entry.label,'secondary');button.type='button';
-          button.setAttribute('aria-label',entry.label+' for '+name);
+          const button=node('button',tr(entry.label),'secondary');button.type='button';
+          button.setAttribute('aria-label',tr(entry.label)+' — '+name);
           button.onclick=()=>entry.run?entry.run():refreshPackages(entry.action,entry.body);
           actions.appendChild(button);
         }
@@ -95,7 +96,7 @@
         };
         if(filename)menu.appendChild(node('bdi',filename,'widget-package-filename'));
         for(const entry of entries){
-          const button=node('button',entry.label,'secondary');button.type='button';
+          const button=node('button',tr(entry.label),'secondary');button.type='button';
           button.onclick=()=>entry.run?entry.run():refreshPackages(entry.action,entry.body);menu.appendChild(button);
         }
         actions.appendChild(gear);actions.appendChild(menu);
@@ -104,7 +105,7 @@
     }
     const receiverRows=node('tbody');
     const receiverNotice=node('p');
-    const retryReceiver=node('button','Retry receiver check','secondary');
+    const retryReceiver=node('button',tr('Retry receiver check'),'secondary');
     retryReceiver.type='button';
     retryReceiver.hidden=true;
     retryReceiver.onclick=()=>void refreshReceiver();
@@ -112,7 +113,7 @@
     if(selectedTarget){
       const receiverPanel=node('div',undefined,'panel');
       const receiverBody=node('div',undefined,'panel-body');
-      receiverBody.appendChild(node('h3','VRX widgets'));
+      receiverBody.appendChild(node('h3',tr('VRX widgets')));
       receiverBody.appendChild(node('p',selectedTarget.device_name+' · Serial '+selectedTarget.serial_number,'muted'));
       receiverNotice.setAttribute('role','status');
       receiverBody.appendChild(receiverNotice);
@@ -243,7 +244,7 @@
             if(entry?.available!==true||!Array.isArray(entry.offers))return [];
             return entry.offers.filter(offer=>typeof offer?.release_id==='string'&&typeof offer.receiver_payload_version==='string')
               .map(offer=>({
-                label:action==='unload'?'Unload':labels[action]+' '+offer.receiver_payload_version,
+                label:action==='unload'?tr('Unload'):tr(labels[action])+' '+offer.receiver_payload_version,
                 run:()=>refreshReceiver({widget_id:widgetId,action,confirm:true,...receiverActionTarget,
                   release_id:offer.release_id,version:offer.receiver_payload_version})
               }));
@@ -410,7 +411,7 @@
           if(tracker){
             desktopState='Running on PC';trackerListed=true;actions.push(...trackerActions);
           }else if(item.kind==='host'&&item.id==='tracker'){
-            actions.push({label:'Open Tracker',run:async()=>{
+            actions.push({label:tr('Open Tracker'),run:async()=>{
               const loaded=await refreshPackages('load',{name:item.name});
               if(loaded?.tracker?.loaded===true&&loaded.tracker.name===item.name)
                 onOpenMonitor?.('tracker');
@@ -418,10 +419,10 @@
           }else if(monitor){
             desktopState='Running on PC';listedMonitors.add(monitor);actions.push(...monitorActions(monitor));
           }else if(item.kind==='monitor'&&item.id!=='netrunner'){
-            actions.push({label:'Start '+name+' on PC',action:'load',body:{name:item.name}});
+            actions.push({label:tr('Start')+' '+name+' '+tr('on PC'),action:'load',body:{name:item.name}});
           }else if(preview){
             desktopState='Preview loaded';listedPreviews.add(preview);
-            actions.push({label:'Unload preview',action:'unload',body:{id:preview.id,sha256:preview.sha256}});
+            actions.push({label:tr('Unload preview'),action:'unload',body:{id:preview.id,sha256:preview.sha256}});
           }else if(item.kind==='preview'&&/^[a-f0-9]{64}$/.test(item.sha256)
             &&!declarative.some(view=>view?.id===item.id)){
             actions.push({label:'Load preview',action:'load',body:{name:item.name,sha256:item.sha256}});
@@ -440,14 +441,14 @@
           let state;
           if(!desktop){
             state='PC widget needs preparation';
-            actions.push({label:'Prepare '+name+' on PC',action:'import',body:{source:'library',name:item.name}});
+            actions.push({label:tr('Prepare')+' '+name+' '+tr('on PC'),action:'import',body:{source:'library',name:item.name}});
           }else if(active?.name===desktop.name){
             state='Running on PC';listedMonitors.add(active);
             actions.push(...monitorActions(active));
           }else{
             state=active?'PC widget update available':'Ready on PC';
             if(active){listedMonitors.add(active);actions.push(...monitorActions(active));}
-            actions.push({label:active?'Update '+name+' on PC':'Start '+name+' on PC',action:'load',
+            actions.push({label:(active?tr('Update'):tr('Start'))+' '+name+' '+tr('on PC'),action:'load',
                           body:{name:desktop.name,source:'library'}});
           }
           packageRow(name,item.version,state,actions,null,desktopRows);
@@ -462,7 +463,7 @@
             ||!/^[a-f0-9]{64}$/.test(view.sha256))continue;
           if(!listedPreviews.has(view))
             packageRow(view.display_name,view.version,'Preview loaded',[
-              {label:'Unload preview',action:'unload',body:{id:view.id,sha256:view.sha256}}],null,desktopRows);
+              {label:tr('Unload preview'),action:'unload',body:{id:view.id,sha256:view.sha256}}],null,desktopRows);
         }
         if(desktopRows.children.length){
           if(!desktopAttached){root.appendChild(desktopPanel);desktopAttached=true;}
@@ -489,7 +490,7 @@
     }
     const label=(labels,key,fallback)=>typeof key==='string'&&Object.prototype.hasOwnProperty.call(labels,key)?labels[key]:fallback;
     const text=(value,limit)=>typeof value==='string'&&value.length<=limit?value:'Not reported';
-    function say(value){if(status.textContent!==value)status.textContent=value;}
+    function say(value){const shown=tr(value);if(status.textContent!==shown)status.textContent=shown;}
     function draw(){
       open.disabled=pending;rescan.disabled=packageBusy||pending;
       result.textContent=actionResult;

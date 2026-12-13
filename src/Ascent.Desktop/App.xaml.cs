@@ -42,8 +42,8 @@ public partial class App : Application
         try
         {
             MessageBox.Show(
-                $"Ascent Control stopped unexpectedly.\n\n{ex.GetType().Name}: {ex.Message}\n\n" +
-                $"Log: {_crashLog?.LogPath}",
+                $"Ascent Control аварийно остановился.\n\n{ex.GetType().Name}: {ex.Message}\n\n" +
+                $"Журнал: {_crashLog?.LogPath}",
                 "Ascent Control", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         catch

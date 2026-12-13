@@ -183,6 +183,7 @@ def _run_streaming(argv, *, timeout, cwd, env, on_line):
                             cwd=cwd, env=env, text=True, errors="replace",
                             bufsize=1, **hide)
     deadline = time.monotonic() + timeout
+    timed_out = False
     try:
         for line in proc.stdout:                      # iterates as lines arrive
             line = line.rstrip("\r\n")
@@ -193,12 +194,26 @@ def _run_streaming(argv, *, timeout, cwd, env, on_line):
                 # A reporting failure must never fail the operation it reports on.
                 pass
             if time.monotonic() > deadline:
-                proc.kill()
-                raise subprocess.TimeoutExpired(argv, timeout)
-        proc.wait(timeout=max(1.0, deadline - time.monotonic()))
+                timed_out = True
+                break
+        if not timed_out:
+            try:
+                proc.wait(timeout=max(0.1, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                timed_out = True
     finally:
+        # A timeout used to kill the child and raise without waiting, so the
+        # process was left unreaped. Always collect it before returning.
+        if proc.poll() is None:
+            proc.kill()
+            try:
+                proc.wait(timeout=5)
+            except Exception:
+                pass
         if proc.stdout is not None:
             proc.stdout.close()
+    if timed_out:
+        raise subprocess.TimeoutExpired(argv, timeout)
     return subprocess.CompletedProcess(argv, proc.returncode,
                                        "\n".join(collected), "")
 
