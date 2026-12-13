@@ -11,7 +11,7 @@
     },
     {
       "item_id": "88ecb7d5a7a95d123e074a142c547288701bc5f4c0fed7534e3bb854ac828f29",
-      "sha256": "42e2292ff3dba9a8f9174ab558d46de404a7846b3202cd36d9bcaec8d865d03f",
+      "sha256": "576171f45f2f655af76dbdb22bf752ba251aa5259ff8ca942be102a914649917",
       "findings": [
         "computer-label"
       ],
@@ -27,7 +27,7 @@
     },
     {
       "item_id": "845befe43a2f542c88d7558ab8332f4cdc59b474f6dbd6c3aa637bf0c514906c",
-      "sha256": "9c160abc65cc0a2a3b2dcd60cac85d41069389931cbd17573a54364044cdf7d7",
+      "sha256": "5d5ffa30d5ea70b090209dda6972ad946c5ff39627025c2a34c09dddb3b25fa0",
       "findings": [
         "computer-label"
       ],
@@ -35,7 +35,7 @@
     },
     {
       "item_id": "d82e89ea7ac1241462e0fd53685342ca562685fade8bca914643c31f214da3e4",
-      "sha256": "c6011d45cdad7c170a0c4c0c3038316f2db8313183e0354dab943b2a9cfe0b93",
+      "sha256": "d50b4c630c53f8e786f53a817ed0b6395f23446c0c478a7709caf25895186042",
       "findings": [
         "computer-label"
       ],
