@@ -97,6 +97,10 @@ def test_host_proof_authenticates_backend_without_exposing_secret(server):
     assert doc == {'proof': hmac.new(TOKEN.encode(), ('ascent-host-proof:' + challenge).encode(), hashlib.sha256).hexdigest()}
     assert TOKEN not in json.dumps(doc)
     assert request(server, 'GET', '/api/app/host-proof?challenge=bad')[0] == 403
+    same_origin = 'http://localhost:%s' % server.server_address[1]
+    status, doc = request(server, 'GET', '/api/app/host-proof?challenge=' + challenge,
+                          origin=same_origin)
+    assert status == 403 and doc.get('error') == 'HOST_PROOF_UNAVAILABLE'
 
 
 def test_settings_render_truth_and_escaping():

@@ -124,6 +124,13 @@ public partial class MainWindow : Window
         // goes over HTTP to the Python backend, and should stay there.
         Browser.CoreWebView2.WebMessageReceived += (_, args) =>
         {
+            // Only the application document may drive native video, HID or the
+            // channel link. A nested frame, even on the same loopback port, cannot.
+            if (!IsTrustedPageMessage(args.Source))
+            {
+                _log?.WriteLine("[host] ignored web message from " + args.Source);
+                return;
+            }
             string raw;
             try { raw = args.WebMessageAsJson; }
             catch (Exception ex) { _log?.WriteLine("[video] bad web message: " + ex.Message); return; }
@@ -335,6 +342,13 @@ public partial class MainWindow : Window
             && uri.IsLoopback
             && uri.Port == _backendBaseUri.Port
             && string.IsNullOrEmpty(uri.UserInfo);
+    }
+
+    private bool IsTrustedPageMessage(string? uriText)
+    {
+        if (!IsBackendNavigation(uriText) || !Uri.TryCreate(uriText, UriKind.Absolute, out var uri))
+            return false;
+        return uri.AbsolutePath is "/" or "/index.html";
     }
 
     private static bool IsChannelUrl(string? uriText) =>

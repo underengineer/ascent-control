@@ -1013,6 +1013,8 @@
     "Widgets library": "Библиотека виджетов",
     "Downloads": "Загрузки",
     "No ZIP widget packages found": "ZIP-пакеты виджетов не найдены",
-    "Last scan completed at ": "Последнее сканирование завершено "
+    "Last scan completed at ": "Последнее сканирование завершено ",
+    "ABOUT": "О ПРОГРАММЕ",
+    "Fork build. Original ASCENT Control is by TelaMechanica, GPL-3.0-only.": "Сборка этого форка. Исходный ASCENT Control — TelaMechanica, лицензия GPL-3.0-only."
   }
 }

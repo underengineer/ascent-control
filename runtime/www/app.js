@@ -103,6 +103,13 @@ function applyStaticTranslations(){
 
 const CHANNEL_URL = 'https://t.me/nedoinzhener42';
 
+function aboutPanel(){
+  return panel('ABOUT',
+    `<div class="channel-about"><img src="assets/nedoinzhener.jpg" alt="">`
+    +`<div><h3>Недоинженер</h3><p>${esc(t('Fork build. Original ASCENT Control is by TelaMechanica, GPL-3.0-only.'))}</p>`
+    +`<a class="channel-link" id="aboutChannel" href="${CHANNEL_URL}"><span>Недоинженер</span></a></div></div>`);
+}
+
 function openChannel(ev){
   if(ev) ev.preventDefault();
   const host = (typeof window !== 'undefined' && window.chrome && window.chrome.webview) || null;
@@ -3495,6 +3502,7 @@ function renderSettings(){
   const theme=document.body.classList.contains('day')?'day':'night';
   out+=`<div class="settings-group">${panel('APPEARANCE',`<div class="setting-row"><div><h3>Theme</h3><p>Night is the default application theme.</p></div><div class="segmented"><button id="nightBtn" class="${theme==='night'?'active':''}">NIGHT</button><button id="dayBtn" class="${theme==='day'?'active':''}">DAY</button></div></div>`
       )}${panel('LOCAL SAVE DIRECTORY',saveDirBody())}${''}${panel('BATTERY WARNINGS',batteryWarningsBody())}${panel('NETWORK DEVICES',networkDevicesBody())}${''}${panel('CONNECTION',kv('Ground address',state.app?.ground||'192.168.3.102')+`<div class="notice">Ground address is supplied by the launcher in this alpha. Editable connection profiles come after device discovery is qualified.</div>`)}</div>`;
+  out+=aboutPanel();
   out+=serviceKeyModePanel();
   out+=backgroundImagePanel();
   if(!deviceOwnsServiceMode())out+=localServicePanel();
@@ -3509,6 +3517,7 @@ function renderSettings(){
   $('#keyModePortable')?.addEventListener('click',()=>setServiceKeyMode('portable'));
   $('#keyModeProtected')?.addEventListener('click',()=>setServiceKeyMode('windows_protected'));
   $('#nightBtn').onclick=()=>setTheme('night'); $('#dayBtn').onclick=()=>setTheme('day');
+  $('#aboutChannel')?.addEventListener('click', openChannel);
   $('#saveDirApply')?.addEventListener('click',()=>applySaveDir(false));
   $('#saveDirReset')?.addEventListener('click',()=>applySaveDir(true));
   // Battery warnings: segmented source + chemistry re-render (to show/hide the
