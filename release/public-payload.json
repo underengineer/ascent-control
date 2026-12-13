@@ -1487,7 +1487,7 @@
     "image_tests/test_mode_a_gate.py": "55ce37f737f92f9563d9ed1f9111198ca3770ff4e0f55171bccb856fdbdc9fad",
     "image_tests/test_mode_a_gate2.py": "5561fb73f8a6e987ca7d2a8121ce09b218b8eba4ab3536c92e4264580825949f",
     "image_tests/test_z8_gate2.py": "d5ec3b3f8fcdaa0d318609c92144935ff0e6c8c93886a2e648a8d6d2ded31f54",
-    "installer/AscentControl.wxs": "20f39e67db20fe2b5f31d6d5040d8dd87f0aa37ee1a58ceccadeb44755caf19c",
+    "installer/AscentControl.wxs": "941cfcc7f9cdd1e95997a8f52d2064433672bb36e86600615fc7b3ea50cba895",
     "release/PublicRuntimeInputs.props": "5d8429667769f643cb8dd5150a1560c6c7c54f4bba3e31361b3d03fb211cf552",
     "release/dependencies.json": "e0a587826656a68973ea05a295ec9016567fdacc714711c150fb4a1a0cf133e5",
     "release/gstreamer-metadata/gstreamer-manifest.json": "795394d0ec37ecc982d96ca12d94de29aa3e2ab2578ebb4a0912d521ba837dd8",

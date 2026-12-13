@@ -33,7 +33,7 @@
          would turn an upgrade into a second parallel installation. -->
 
     <SummaryInformation Description="Ascent Control — настройка приёмников Ascent" />
-    <Icon Id="ProductIcon" SourceFile="..\src\Ascent.Desktop\Assets\AscentControl.ico" />
+    <Icon Id="ProductIcon" SourceFile="src\Ascent.Desktop\Assets\AscentControl.ico" />
     <Property Id="ARPPRODUCTICON" Value="ProductIcon" />
 
     <!-- Replace an older build in place. A downgrade is refused with a readable
